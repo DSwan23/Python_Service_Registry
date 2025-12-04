@@ -1,0 +1,46 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+dist/
+wheels/
+*.egg-info/
+.installed_files
+htmlcov/
+.tox/
+.venv/
+venv/
+ENV/
+bin/
+lib/
+include/
+share/
+*.bak
+*.orig
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+
+# Logs and databases
+*.log
+*.sqlite
+*.db
+
+# Docker
+*.dockerignore # The file itself, not its contents
+*.env
+.env
+
+# Gemini Temporary Directory
+/home/doug/.gemini/tmp/f514f3f1f8b863265d9a602004ab3ed29f25335d6e1c72656239cdb930a67d68/

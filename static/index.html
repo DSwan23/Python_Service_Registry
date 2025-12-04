@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Service Registry Status</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 40px; background-color: #f8f9fa; color: #343a40; }
+        h1 { color: #007bff; }
+        #services { list-style-type: none; padding: 0; }
+        .service-card { background-color: #fff; border: 1px solid #dee2e6; border-radius: 8px; margin-bottom: 15px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); transition: box-shadow 0.2s ease-in-out; }
+        .service-card:hover { box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .service-card h2 { margin-top: 0; color: #495057; display: inline-block; margin-right: 10px;}
+        .service-card p { margin: 5px 0; }
+        .service-id { font-family: monospace; font-size: 0.85em; color: #6c757d; }
+        .status { padding: 5px 10px; border-radius: 5px; color: #fff; display: inline-block; font-size: 0.9em; }
+        .status-healthy { background-color: #28a745; }
+        .status-unhealthy { background-color: #dc3545; }
+        .connection-status { margin-top: 20px; font-weight: bold; }
+        .metadata { background-color: #f8f9fa; border-radius: 4px; padding: 10px; margin-top: 15px; }
+        .metadata h3 { margin-top: 0; font-size: 1em; color: #6c757d; }
+        .metadata p { margin: 3px 0; font-size: 0.9em; }
+        .group { background-color: #6c757d; color: white; padding: 3px 8px; font-size: 0.8em; border-radius: 4px; display: inline-block; vertical-align: middle; }
+        .tag { background-color: #007bff; color: white; padding: 2px 6px; font-size: 0.75em; border-radius: 4px; display: inline-block; margin-right: 5px; margin-top: 5px; }
+    </style>
+</head>
+<body>
+    <h1>Live Service Registry Status</h1>
+    <div id="connection-status">Connecting to server...</div>
+    <ul id="services"></ul>
+
+    <script>
+        const servicesList = document.getElementById('services');
+        const connectionStatus = document.getElementById('connection-status');
+        const socketUrl = `ws://${window.location.host}/ws/services`;
+        let socket;
+
+        function connect() {
+            socket = new WebSocket(socketUrl);
+
+            socket.onopen = function(event) {
+                console.log("WebSocket connection established.");
+                connectionStatus.textContent = "Connected";
+                connectionStatus.style.color = "#28a745";
+            };
+
+            socket.onmessage = function(event) {
+                const services = JSON.parse(event.data);
+                console.log("Received services update:", services);
+                renderServices(services);
+            };
+
+            socket.onclose = function(event) {
+                console.log("WebSocket connection closed. Reconnecting in 3 seconds...");
+                connectionStatus.textContent = "Disconnected. Retrying...";
+                connectionStatus.style.color = "#dc3545";
+                setTimeout(connect, 3000);
+            };
+
+            socket.onerror = function(error) {
+                console.error("WebSocket error:", error);
+                connectionStatus.textContent = "Connection Error.";
+                connectionStatus.style.color = "#dc3545";
+                socket.close();
+            };
+        }
+
+        function renderServices(services) {
+            servicesList.innerHTML = ''; // Clear the list
+            if (services.length === 0) {
+                servicesList.innerHTML = '<li>No services registered.</li>';
+                return;
+            }
+
+            services.forEach(service => {
+                const card = document.createElement('li');
+                card.className = 'service-card';
+                
+                const lastHeartbeat = new Date(service.last_heartbeat);
+                const now = new Date();
+                const isHealthy = (now - lastHeartbeat) / 1000 < 30; // Corresponds to HEARTBEAT_TIMEOUT_SECONDS
+
+                let groupHtml = '';
+                if (service.group) {
+                    groupHtml = `<span class="group">${service.group}</span>`;
+                }
+
+                let tagsHtml = '';
+                if (service.tags && service.tags.length > 0) {
+                    tagsHtml = service.tags.map(tag => `<span class="tag">${tag}</span>`).join('');
+                }
+
+                let metadataHtml = '';
+                if (service.metadata && Object.keys(service.metadata).length > 0) {
+                    metadataHtml += '<div class="metadata"><h3>Metadata</h3>';
+                    for (const [key, value] of Object.entries(service.metadata)) {
+                        metadataHtml += `<p><strong>${key}:</strong> ${value}</p>`;
+                    }
+                    metadataHtml += '</div>';
+                }
+
+                card.innerHTML = `
+                    <div>
+                        <h2>${service.name}</h2>
+                        ${groupHtml}
+                    </div>
+                    <div>${tagsHtml}</div>
+                    <p><strong>Host:</strong> ${service.host}:${service.port}</p>
+                    <p class="service-id"><strong>ID:</strong> ${service.service_id}</p>
+                    <p><strong>Last Heartbeat:</strong> ${lastHeartbeat.toLocaleTimeString()}</p>
+                    <p><strong>Status:</strong> <span class="status ${isHealthy ? 'status-healthy' : 'status-unhealthy'}">${isHealthy ? 'Healthy' : 'Unhealthy'}</span></p>
+                    ${metadataHtml}
+                `;
+                servicesList.appendChild(card);
+            });
+        }
+
+        connect(); // Initial connection
+    </script>
+</body>
+</html>

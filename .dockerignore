@@ -1,0 +1,17 @@
+# Ignore the virtual environment
+venv/
+
+# Ignore Python bytecode and cache
+__pycache__/
+*.pyc
+
+# Ignore Docker-related files
+.dockerignore
+Dockerfile
+
+# Ignore documentation
+README.md
+TRADEOFFS.md
+
+# Ignore Client-specific files
+client.py
